@@ -149,6 +149,11 @@ drop policy if exists "matriculas_update_admin" on public.matriculas;
 create policy "matriculas_update_admin" on public.matriculas
     for update using (public.is_admin());
 
+-- Admin pode matricular qualquer aluno (usado em "Novo usuário" no painel admin-usuarios.html)
+drop policy if exists "matriculas_insert_admin" on public.matriculas;
+create policy "matriculas_insert_admin" on public.matriculas
+    for insert with check (public.is_admin());
+
 alter table public.modulos enable row level security;
 
 -- Só vê os módulos de um curso quem tem matrícula liberada naquele curso

@@ -131,7 +131,7 @@ async function carregarAlunos() {
                     '<p>Olá, ' + (aluno.nome || 'aluno(a)') + '!</p>' +
                     '<p>Seu pagamento foi confirmado e o acesso ao <strong>' + (curso.nome || 'curso') + '</strong> já está liberado.</p>' +
                     '<p>Entre com o e-mail e a senha que você cadastrou em: ' +
-                    '<a href="https://oprofvictor.netlify.app/login.html">https://oprofvictor.netlify.app/login.html</a></p>'
+                    '<a href="' + window.location.origin + '/login.html">' + window.location.origin + '/login.html</a></p>'
                 );
             }
 

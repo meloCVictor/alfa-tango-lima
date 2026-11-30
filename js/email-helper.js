@@ -1,7 +1,7 @@
-// Helper compartilhado para disparar e-mails transacionais via Netlify Function + Resend
+// Helper compartilhado para disparar e-mails transacionais via Cloudflare Pages Function + Resend
 async function enviarEmail(to, subject, html) {
     try {
-        await fetch('/.netlify/functions/send-email', {
+        await fetch('/send-email', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ to: to, subject: subject, html: html })

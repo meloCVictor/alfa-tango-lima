@@ -21,6 +21,7 @@
                 <span id="nome-usuario-logado" style="color: var(--cinza-claro); font-size: 0.9rem;"></span>
                 <a href="admin.html" style="color: var(--verde-principal); font-weight: 600; text-decoration: none; font-size: 0.9rem;">Alunos</a>
                 <a href="admin-perguntas.html" style="color: var(--verde-principal); font-weight: 600; text-decoration: none; font-size: 0.9rem;">Perguntas</a>
+                <a href="admin-cursos.html" style="color: var(--verde-principal); font-weight: 600; text-decoration: none; font-size: 0.9rem;">Cursos</a>
                 <button type="button" id="btn-sair" style="background: none; border: 1px solid var(--verde-principal); color: var(--verde-principal); font-weight: 600; padding: 8px 16px; border-radius: 8px; cursor: pointer;">Sair</button>
             </nav>
         </div>
@@ -40,6 +41,40 @@
                 Todas as pessoas cadastradas (em qualquer curso). Use com cuidado a opção de tornar alguém administrador.
             </p>
 
+            <button type="button" id="btn-toggle-novo-usuario" class="btn-cta" style="font-size: 0.95rem; padding: 10px 22px; margin-bottom: 16px;">+ Novo usuário</button>
+
+            <div id="box-novo-usuario" class="card" style="display: none; margin-bottom: 28px;">
+                <h2 style="font-size: 1.15rem; color: var(--verde-escuro); margin-bottom: 4px;">Criar usuário</h2>
+                <p style="color: var(--cinza-claro); font-size: 0.85rem; margin-bottom: 16px;">
+                    A pessoa entra em login.html com o e-mail e a senha definidos aqui. Os cursos marcados já ficam com acesso liberado.
+                </p>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px;">
+                    <input type="text" id="novo-nome" class="form-input" placeholder="Nome completo *">
+                    <input type="email" id="novo-email" class="form-input" placeholder="E-mail *">
+                    <input type="tel" id="novo-telefone" class="form-input" placeholder="Telefone">
+                    <input type="text" id="novo-cargo" class="form-input" placeholder="Cargo">
+                </div>
+
+                <div style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
+                    <input type="text" id="novo-senha" class="form-input" placeholder="Senha (mínimo 6 caracteres) *" style="flex: 1; min-width: 220px;" autocomplete="new-password">
+                    <button type="button" id="btn-gerar-senha" style="background: none; border: 1px solid var(--verde-principal); color: var(--verde-principal); font-weight: 600; padding: 0 16px; border-radius: 8px; cursor: pointer;">Gerar senha</button>
+                </div>
+
+                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--verde-escuro); margin-bottom: 8px;">Cursos que ele pode acessar</label>
+                <div id="novo-cursos" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;">
+                    <span style="color: var(--cinza-claro); font-size: 0.85rem;">Carregando cursos...</span>
+                </div>
+                <a href="admin-cursos.html" style="display: inline-block; font-size: 0.85rem; color: var(--verde-principal); font-weight: 600; margin-bottom: 16px;">+ Criar novo curso</a>
+
+                <div id="novo-msg" style="display: none; padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 12px; white-space: pre-line;"></div>
+
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" id="btn-criar-usuario" style="background: var(--verde-principal); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 700; cursor: pointer;">Criar usuário</button>
+                    <button type="button" id="btn-copiar-acesso" style="display: none; background: none; border: 1px solid var(--verde-principal); color: var(--verde-principal); padding: 10px 20px; border-radius: 8px; font-weight: 700; cursor: pointer;">Copiar dados de acesso</button>
+                </div>
+            </div>
+
             <input type="text" id="busca-usuario" class="form-input" placeholder="Buscar por nome ou e-mail..." style="max-width: 360px; margin-bottom: 12px;">
 
             <button type="button" id="btn-exportar" style="background: none; border: 1px solid var(--verde-principal); color: var(--verde-principal); font-weight: 600; padding: 8px 16px; border-radius: 8px; cursor: pointer; margin-bottom: 20px;">📥 Exportar lista (Excel/CSV)</button>
@@ -50,6 +85,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
+    <script src="js/email-helper.js"></script>
     <script src="js/nav.js"></script>
     <script src="js/admin-usuarios.js"></script>
 </body>

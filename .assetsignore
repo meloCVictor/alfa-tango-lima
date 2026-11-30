@@ -1,0 +1,12 @@
+.git
+.github
+.netlify
+.wrangler
+node_modules
+functions
+netlify
+supabase
+wrangler.jsonc
+worker
+*.log
+*.md

@@ -38,6 +38,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     });
 
     document.getElementById('btn-exportar').addEventListener('click', exportarUsuariosCSV);
+
+    iniciarNovoUsuario();
 });
 
 // ===== Exporta a lista atual de usuários para um arquivo CSV (abre direto no Excel) =====
@@ -201,4 +203,213 @@ function abrirEdicao(card, usuario) {
         }
         await carregarUsuarios();
     });
+}
+
+// ===== Criar usuário pelo painel, já com os cursos liberados =====
+function escaparHtml(valor) {
+    return String(valor === null || valor === undefined ? '' : valor)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// Cliente separado, sem guardar sessão: o signUp do novo usuário não derruba o login do admin
+function criarClienteCadastro() {
+    return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false,
+            storageKey: 'sb-admin-novo-usuario'
+        }
+    });
+}
+
+function gerarSenhaAleatoria() {
+    const caracteres = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    const valores = new Uint32Array(10);
+    crypto.getRandomValues(valores);
+    return Array.from(valores, function (v) { return caracteres[v % caracteres.length]; }).join('');
+}
+
+let cursosNovoUsuario = [];
+let ultimoAcessoCriado = '';
+
+function iniciarNovoUsuario() {
+    const box = document.getElementById('box-novo-usuario');
+    document.getElementById('btn-toggle-novo-usuario').addEventListener('click', function () {
+        const abrindo = box.style.display === 'none';
+        box.style.display = abrindo ? 'block' : 'none';
+        if (abrindo) carregarCursosNovoUsuario();
+    });
+
+    document.getElementById('btn-gerar-senha').addEventListener('click', function () {
+        document.getElementById('novo-senha').value = gerarSenhaAleatoria();
+    });
+
+    document.getElementById('btn-criar-usuario').addEventListener('click', criarUsuario);
+
+    document.getElementById('btn-copiar-acesso').addEventListener('click', function () {
+        const btn = this;
+        navigator.clipboard.writeText(ultimoAcessoCriado).then(function () {
+            btn.textContent = '✅ Copiado!';
+            setTimeout(function () { btn.textContent = 'Copiar dados de acesso'; }, 2000);
+        });
+    });
+}
+
+async function carregarCursosNovoUsuario() {
+    const container = document.getElementById('novo-cursos');
+    const { data, error } = await supabaseClient
+        .from('cursos')
+        .select('id, nome')
+        .order('nome', { ascending: true });
+
+    if (error) {
+        container.innerHTML = '<span style="color: var(--vermelho-urgencia); font-size: 0.85rem;">Erro ao carregar cursos: ' + escaparHtml(error.message) + '</span>';
+        return;
+    }
+
+    cursosNovoUsuario = data || [];
+    if (cursosNovoUsuario.length === 0) {
+        container.innerHTML = '<span style="color: var(--cinza-claro); font-size: 0.85rem;">Nenhum curso cadastrado ainda.</span>';
+        return;
+    }
+
+    container.innerHTML = cursosNovoUsuario.map(function (curso) {
+        return '<label style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer;">' +
+            '<input type="checkbox" class="novo-curso-check" value="' + curso.id + '"> ' + escaparHtml(curso.nome) +
+            '</label>';
+    }).join('');
+}
+
+function mostrarMsgNovoUsuario(texto, sucesso) {
+    const msg = document.getElementById('novo-msg');
+    msg.textContent = texto;
+    msg.style.display = 'block';
+    msg.style.background = sucesso ? '#e8f5ed' : '#fdecea';
+    msg.style.color = sucesso ? '#16a34a' : '#dc3545';
+    msg.style.border = '1px solid ' + (sucesso ? '#c3e6cb' : '#f5c6cb');
+}
+
+async function buscarPerfilPorEmail(email) {
+    const { data } = await supabaseClient
+        .from('profiles')
+        .select('id, nome')
+        .eq('email', email)
+        .maybeSingle();
+    return data;
+}
+
+async function criarUsuario() {
+    const btn = document.getElementById('btn-criar-usuario');
+    const btnCopiar = document.getElementById('btn-copiar-acesso');
+    const nome = document.getElementById('novo-nome').value.trim();
+    const email = document.getElementById('novo-email').value.trim().toLowerCase();
+    const telefone = document.getElementById('novo-telefone').value.trim();
+    const cargo = document.getElementById('novo-cargo').value.trim();
+    const senha = document.getElementById('novo-senha').value;
+    const cursoIds = Array.from(document.querySelectorAll('.novo-curso-check:checked')).map(function (c) { return Number(c.value); });
+
+    btnCopiar.style.display = 'none';
+
+    if (!nome || !email) {
+        mostrarMsgNovoUsuario('Preencha nome e e-mail.', false);
+        return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        mostrarMsgNovoUsuario('E-mail inválido.', false);
+        return;
+    }
+    if (!senha || senha.length < 6) {
+        mostrarMsgNovoUsuario('A senha precisa ter no mínimo 6 caracteres.', false);
+        return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Criando...';
+
+    try {
+        let alunoId = null;
+        let jaExistia = false;
+        let precisaConfirmarEmail = false;
+
+        const { data, error } = await criarClienteCadastro().auth.signUp({
+            email: email,
+            password: senha,
+            options: { data: { nome: nome, telefone: telefone, cargo: cargo } }
+        });
+
+        // Supabase responde "já cadastrado" com erro, ou com um usuário sem identities (quando a confirmação de e-mail está ligada)
+        const emailJaUsado = (error && /already|registered|exists/i.test(error.message)) ||
+            (!error && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0);
+
+        if (emailJaUsado) {
+            const perfil = await buscarPerfilPorEmail(email);
+            if (!perfil) throw new Error('Esse e-mail já tem conta, mas não encontrei o perfil dele.');
+            alunoId = perfil.id;
+            jaExistia = true;
+        } else if (error) {
+            throw error;
+        } else {
+            alunoId = data.user && data.user.id;
+            precisaConfirmarEmail = !data.session;
+        }
+
+        if (!alunoId) throw new Error('Não foi possível obter o ID do usuário criado.');
+
+        if (cursoIds.length > 0) {
+            const linhas = cursoIds.map(function (cursoId) {
+                return { aluno_id: alunoId, curso_id: cursoId, liberado: true };
+            });
+            const { error: erroMatricula } = await supabaseClient
+                .from('matriculas')
+                .upsert(linhas, { onConflict: 'aluno_id,curso_id' });
+
+            if (erroMatricula) {
+                throw new Error('Usuário criado, mas falhou ao liberar os cursos: ' + erroMatricula.message +
+                    '\nConfira se a política "matriculas_insert_admin" foi criada no Supabase (supabase/schema.sql).');
+            }
+        }
+
+        const nomesCursos = cursosNovoUsuario
+            .filter(function (c) { return cursoIds.indexOf(c.id) !== -1; })
+            .map(function (c) { return c.nome; });
+        const linkLogin = window.location.origin + '/login.html';
+
+        if (jaExistia) {
+            mostrarMsgNovoUsuario('Esse e-mail já tinha conta. A senha dele continua a mesma de antes.' +
+                (nomesCursos.length ? '\nAcesso liberado em: ' + nomesCursos.join(', ') : ''), true);
+        } else {
+            ultimoAcessoCriado = 'Acesso à área do aluno\nLink: ' + linkLogin + '\nE-mail: ' + email + '\nSenha: ' + senha;
+            mostrarMsgNovoUsuario('✅ Usuário criado.' +
+                (nomesCursos.length ? '\nAcesso liberado em: ' + nomesCursos.join(', ') : '\nNenhum curso liberado.') +
+                (precisaConfirmarEmail ? '\nAtenção: o Supabase pediu confirmação de e-mail. A pessoa só entra depois de confirmar.' : '') +
+                '\n\n' + ultimoAcessoCriado, true);
+            btnCopiar.style.display = 'inline-block';
+
+            if (typeof enviarEmail === 'function') {
+                enviarEmail(
+                    email,
+                    'Seu acesso à área do aluno foi criado',
+                    '<p>Olá, ' + escaparHtml(nome) + '!</p>' +
+                    '<p>Sua conta na área do aluno foi criada' +
+                    (nomesCursos.length ? ' com acesso a: <strong>' + escaparHtml(nomesCursos.join(', ')) + '</strong>' : '') + '.</p>' +
+                    '<p>Entre com este e-mail em: <a href="' + linkLogin + '">' + linkLogin + '</a>. ' +
+                    'A senha será enviada pelo professor.</p>'
+                );
+            }
+
+            ['novo-nome', 'novo-email', 'novo-telefone', 'novo-cargo', 'novo-senha'].forEach(function (id) {
+                document.getElementById(id).value = '';
+            });
+            document.querySelectorAll('.novo-curso-check').forEach(function (c) { c.checked = false; });
+        }
+
+        await carregarUsuarios();
+    } catch (err) {
+        mostrarMsgNovoUsuario('Erro: ' + (err && err.message ? err.message : err), false);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Criar usuário';
+    }
 }

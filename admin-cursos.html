@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cursos - Admin</title>
+    <meta name="robots" content="noindex">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/custom.css">
+</head>
+
+<body>
+    <header style="background: white; border-bottom: 3px solid var(--verde-principal); padding: 14px 0;">
+        <div class="container flex items-center justify-between" style="flex-wrap: wrap; gap: 10px;">
+            <a href="index.html" style="font-weight: 800; color: var(--verde-principal); font-size: 1.05rem; text-decoration: none;">ADMIN · CURSOS</a>
+            <button type="button" class="nav-toggle" data-target="nav-admin-cursos" aria-label="Abrir menu">☰</button>
+            <nav class="nav-links" id="nav-admin-cursos">
+                <span id="nome-usuario-logado" style="color: var(--cinza-claro); font-size: 0.9rem;"></span>
+                <a href="admin.html" style="color: var(--verde-principal); font-weight: 600; text-decoration: none; font-size: 0.9rem;">Alunos</a>
+                <a href="admin-perguntas.html" style="color: var(--verde-principal); font-weight: 600; text-decoration: none; font-size: 0.9rem;">Perguntas</a>
+                <a href="admin-usuarios.html" style="color: var(--verde-principal); font-weight: 600; text-decoration: none; font-size: 0.9rem;">Usuários</a>
+                <button type="button" id="btn-sair" style="background: none; border: 1px solid var(--verde-principal); color: var(--verde-principal); font-weight: 600; padding: 8px 16px; border-radius: 8px; cursor: pointer;">Sair</button>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container" style="max-width: 900px; padding-top: 40px; padding-bottom: 60px;">
+        <div id="carregando" style="text-align: center; padding: 60px 0; color: var(--cinza-claro);">Carregando...</div>
+
+        <div id="sem-permissao" style="display: none; text-align: center; padding: 60px 0;">
+            <div style="font-size: 2.5rem; margin-bottom: 12px;">🔒</div>
+            <h2 style="color: var(--verde-escuro);">Acesso restrito</h2>
+        </div>
+
+        <div id="painel" style="display: none;">
+            <h1 style="font-size: 1.5rem; color: var(--verde-escuro); margin-bottom: 8px;">Cursos</h1>
+            <p style="color: var(--cinza-claro); font-size: 0.9rem; margin-bottom: 20px;">
+                Cursos cadastrados na plataforma. Todo curso aparece na vitrine da área do aluno; com preço e chave PIX, o aluno consegue comprar por lá.
+            </p>
+
+            <button type="button" id="btn-toggle-novo-curso" class="btn-cta" style="font-size: 0.95rem; padding: 10px 22px; margin-bottom: 16px;">+ Novo curso</button>
+
+            <div id="box-novo-curso" class="card" style="display: none; margin-bottom: 28px;">
+                <h2 style="font-size: 1.15rem; color: var(--verde-escuro); margin-bottom: 16px;">Criar curso</h2>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px;">
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--verde-escuro); margin-bottom: 4px;">Nome do curso *</label>
+                        <input type="text" id="curso-nome" class="form-input" placeholder="Ex.: Concurso Alvorada RS">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--verde-escuro); margin-bottom: 4px;">Slug (identificador) *</label>
+                        <input type="text" id="curso-slug" class="form-input" placeholder="ex.: alvorada-2027">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--verde-escuro); margin-bottom: 4px;">Preço (R$)</label>
+                        <input type="number" id="curso-valor" class="form-input" placeholder="39,90" min="0" step="0.01">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--verde-escuro); margin-bottom: 4px;">WhatsApp (com DDI)</label>
+                        <input type="text" id="curso-whatsapp" class="form-input" placeholder="5549999999999">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--verde-escuro); margin-bottom: 4px;">Chave PIX</label>
+                        <input type="text" id="curso-pix-chave" class="form-input" placeholder="+5549999999999">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--verde-escuro); margin-bottom: 4px;">Nome do recebedor PIX</label>
+                        <input type="text" id="curso-pix-nome" class="form-input" placeholder="NOME COMPLETO">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--verde-escuro); margin-bottom: 4px;">Cidade do recebedor PIX</label>
+                        <input type="text" id="curso-pix-cidade" class="form-input" placeholder="CIDADE">
+                    </div>
+                </div>
+
+                <p style="color: var(--cinza-claro); font-size: 0.8rem; margin-bottom: 12px;">
+                    Os dados de PIX vêm preenchidos com os do último curso. Sem preço ou chave PIX, o curso aparece na vitrine sem opção de compra.
+                </p>
+
+                <div id="curso-msg" style="display: none; padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 12px; white-space: pre-line;"></div>
+
+                <button type="button" id="btn-criar-curso" style="background: var(--verde-principal); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 700; cursor: pointer;">Criar curso</button>
+            </div>
+
+            <div id="lista-cursos" style="display: flex; flex-direction: column; gap: 12px;"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/admin-cursos.js"></script>
+</body>
+
+</html>
