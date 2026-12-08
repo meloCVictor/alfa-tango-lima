@@ -1,11 +1,45 @@
 const WHATSAPP_NUMERO_PADRAO = '5549999191709';
 let sessaoAtual = null;
 
-// Converte um link do Google Drive (view/share) para o formato de embed em iframe
-function driveEmbedUrl(link) {
-    const match = link.match(/\/d\/([a-zA-Z0-9_-]+)/) || link.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-    const id = match ? match[1] : null;
-    return id ? 'https://drive.google.com/file/d/' + id + '/preview' : null;
+// Extrai o ID de um vídeo do YouTube (watch, youtu.be, shorts, live, embed)
+function youtubeId(link) {
+    let url;
+    try {
+        url = new URL(link.trim());
+    } catch (e) {
+        return null;
+    }
+
+    const host = url.hostname.replace(/^(www\.|m\.|music\.)/, '');
+    let id = null;
+
+    if (host === 'youtu.be') {
+        id = url.pathname.split('/')[1];
+    } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+        if (url.pathname === '/watch') {
+            id = url.searchParams.get('v');
+        } else {
+            const partes = url.pathname.split('/');
+            if (['shorts', 'live', 'embed', 'v'].indexOf(partes[1]) !== -1) id = partes[2];
+        }
+    }
+
+    return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+}
+
+// Converte o link da aula (YouTube ou Google Drive) para o formato de embed em iframe
+function videoEmbedUrl(link) {
+    if (!link) return null;
+
+    const idYoutube = youtubeId(link);
+    if (idYoutube) return 'https://www.youtube.com/embed/' + idYoutube + '?rel=0';
+
+    if (/drive\.google\.com/.test(link)) {
+        const match = link.match(/\/d\/([a-zA-Z0-9_-]+)/) || link.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        if (match) return 'https://drive.google.com/file/d/' + match[1] + '/preview';
+    }
+
+    return null;
 }
 
 document.addEventListener('DOMContentLoaded', async function () {
@@ -275,7 +309,7 @@ async function renderModulos(container, curso) {
 
     container.innerHTML = '';
     for (const modulo of modulos) {
-        const embedUrl = driveEmbedUrl(modulo.link);
+        const embedUrl = videoEmbedUrl(modulo.link);
         const moduloEl = document.createElement('div');
         moduloEl.style.marginBottom = '24px';
         moduloEl.innerHTML =
@@ -283,7 +317,8 @@ async function renderModulos(container, curso) {
             (modulo.descricao ? '<p style="color: var(--cinza-claro); font-size: 0.9rem; margin-bottom: 12px;">' + modulo.descricao + '</p>' : '') +
             (embedUrl
                 ? '<div style="position: relative; padding-top: 56.25%; border-radius: 10px; overflow: hidden; background: #000;">' +
-                    '<iframe src="' + embedUrl + '" allow="autoplay" allowfullscreen ' +
+                    '<iframe src="' + embedUrl + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" ' +
+                    'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen ' +
                     'style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"></iframe>' +
                   '</div>'
                 : '<a href="' + modulo.link + '" target="_blank" rel="noopener" class="btn-cta" style="font-size: 0.95rem; padding: 10px 24px;">ASSISTIR AULA →</a>') +
