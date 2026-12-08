@@ -143,9 +143,10 @@ async function carregarCatalogo() {
     const lista = document.getElementById('lista-cursos');
     lista.innerHTML = '<p style="color: var(--cinza-claro);">Carregando cursos...</p>';
 
-    const { data: cursos, error: erroCursos } = await supabaseClient
+    // select('*') para continuar funcionando mesmo antes da coluna "ativo" existir no banco
+    const { data: todosCursos, error: erroCursos } = await supabaseClient
         .from('cursos')
-        .select('id, nome, valor, pix_chave, pix_nome, pix_cidade, whatsapp_numero')
+        .select('*')
         .order('id', { ascending: true });
 
     const { data: matriculas } = await supabaseClient
@@ -153,13 +154,18 @@ async function carregarCatalogo() {
         .select('curso_id, liberado')
         .eq('aluno_id', sessaoAtual.user.id);
 
-    if (erroCursos || !cursos || cursos.length === 0) {
+    const matriculaPorCurso = {};
+    (matriculas || []).forEach(function (m) { matriculaPorCurso[m.curso_id] = m; });
+
+    // Curso inativo só aparece para quem já tem matrícula nele
+    const cursos = (todosCursos || []).filter(function (curso) {
+        return curso.ativo !== false || matriculaPorCurso[curso.id];
+    });
+
+    if (erroCursos || cursos.length === 0) {
         lista.innerHTML = '<p style="color: var(--cinza-claro);">Nenhum curso disponível no momento.</p>';
         return;
     }
-
-    const matriculaPorCurso = {};
-    (matriculas || []).forEach(function (m) { matriculaPorCurso[m.curso_id] = m; });
 
     lista.innerHTML = '';
     cursos.forEach(function (curso) {

@@ -261,7 +261,7 @@ async function carregarCursosNovoUsuario() {
     const container = document.getElementById('novo-cursos');
     const { data, error } = await supabaseClient
         .from('cursos')
-        .select('id, nome')
+        .select('*')
         .order('nome', { ascending: true });
 
     if (error) {
@@ -278,6 +278,7 @@ async function carregarCursosNovoUsuario() {
     container.innerHTML = cursosNovoUsuario.map(function (curso) {
         return '<label style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer;">' +
             '<input type="checkbox" class="novo-curso-check" value="' + curso.id + '"> ' + escaparHtml(curso.nome) +
+            (curso.ativo === false ? ' <span style="font-size: 0.75rem; color: var(--cinza-claro);">(inativo)</span>' : '') +
             '</label>';
     }).join('');
 }

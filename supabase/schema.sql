@@ -101,6 +101,10 @@ alter table public.cursos add column if not exists pix_nome text;
 alter table public.cursos add column if not exists pix_cidade text;
 alter table public.cursos add column if not exists whatsapp_numero text;
 
+-- Curso ativo = aparece na vitrine e aceita inscrição nova.
+-- Inativo = some para quem não tem matrícula; quem já tem continua vendo as aulas.
+alter table public.cursos add column if not exists ativo boolean not null default true;
+
 alter table public.modulos add column if not exists curso_id int references public.cursos (id);
 
 alter table public.cursos enable row level security;
@@ -136,9 +140,13 @@ drop policy if exists "matriculas_select_own" on public.matriculas;
 create policy "matriculas_select_own" on public.matriculas
     for select using (auth.uid() = aluno_id);
 
+-- O próprio aluno só consegue se matricular em curso ativo (o admin pode em qualquer um)
 drop policy if exists "matriculas_insert_own" on public.matriculas;
 create policy "matriculas_insert_own" on public.matriculas
-    for insert with check (auth.uid() = aluno_id);
+    for insert with check (
+        auth.uid() = aluno_id
+        and exists (select 1 from public.cursos c where c.id = curso_id and c.ativo)
+    );
 
 -- Admin vê e libera/revoga a matrícula de qualquer aluno em qualquer curso
 drop policy if exists "matriculas_select_admin" on public.matriculas;

@@ -79,6 +79,12 @@ document.addEventListener('DOMContentLoaded', function() {
             window.location.href = 'login.html';
             return;
         }
+        if (resultadoMatricula.status === 'inativo') {
+            alert('As inscrições para este curso estão encerradas.\n\nVocê pode ver os outros cursos disponíveis na área do aluno.');
+            btn.textContent = textoOriginal;
+            btn.disabled = false;
+            return;
+        }
         if (resultadoMatricula.status === 'erro') {
             alert('Não foi possível concluir o cadastro agora. Tente novamente ou fale com a gente no WhatsApp.');
             btn.textContent = textoOriginal;
@@ -237,7 +243,7 @@ async function matricularAlunoNoCurso(email, senha, nome, telefone, cargo) {
 
     const { data: curso, error: erroCurso } = await supabaseClient
         .from('cursos')
-        .select('id, nome')
+        .select('*')
         .eq('slug', CONFIG.CURSO_SLUG)
         .single();
 
@@ -256,6 +262,11 @@ async function matricularAlunoNoCurso(email, senha, nome, telefone, cargo) {
 
     if (matriculaExistente) {
         return { status: matriculaExistente.liberado ? 'ja_liberado' : 'ja_matriculado', curso: curso };
+    }
+
+    // Curso desativado no admin não aceita inscrição nova
+    if (curso.ativo === false) {
+        return { status: 'inativo', curso: curso };
     }
 
     const { error: erroMatricula } = await supabaseClient
